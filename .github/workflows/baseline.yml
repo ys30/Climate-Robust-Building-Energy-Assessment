@@ -1,0 +1,40 @@
+name: v3.3 baseline pilot
+on:
+  push:
+    paths:
+      - 'src/baseline.py'
+      - 'tests/test_baseline.py'
+      - '.github/workflows/baseline.yml'
+  workflow_dispatch:
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - run: |
+          mkdir -p data
+          ref=$(git ls-remote https://github.com/buds-lab/building-data-genome-project-2.git refs/heads/master | cut -f1)
+          test -n "$ref"
+          for pair in metadata/metadata.csv meters/raw/electricity.csv weather/weather.csv; do
+            curl --fail --location --retry 3 --max-time 300 "https://media.githubusercontent.com/media/buds-lab/building-data-genome-project-2/$ref/data/$pair" -o "data/${pair##*/}"
+          done
+          cd data
+          echo '992d0b29f24f96ad4332bc4dbb534b7bdd7dd2689aad093f94e93068ecddca02  metadata.csv' | sha256sum -c -
+          echo '039d909d8981e2d69eaeb366144e6ab7e84fa5e7e216aee42bddd95384a66418  electricity.csv' | sha256sum -c -
+          echo 'a8189f1c6acdf3b9933a9e6354b8e7c1278cd56a7075929623a17565d44f04bd  weather.csv' | sha256sum -c -
+          cd ..
+          python -m src.baseline
+          printf '%s\n' "$ref" > results/upstream_revision.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baseline-pilot
+          path: results/
