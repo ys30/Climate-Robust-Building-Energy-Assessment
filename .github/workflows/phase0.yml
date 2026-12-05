@@ -1,5 +1,12 @@
 name: Phase 0 weather audit
-on: [push, workflow_dispatch]
+on:
+  push:
+    paths:
+      - 'src/weather_shift.py'
+      - 'tests/test_core.py'
+      - 'requirements.txt'
+      - '.github/workflows/phase0.yml'
+  workflow_dispatch:
 jobs:
   audit:
     runs-on: ubuntu-latest
