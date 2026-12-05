@@ -1,0 +1,21 @@
+name: Phase 0 weather audit
+on: [push, workflow_dispatch]
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - run: |
+          mkdir -p data
+          curl --fail --location --retry 3 --max-time 180 https://media.githubusercontent.com/media/buds-lab/building-data-genome-project-2/master/data/weather/weather.csv -o data/weather.csv
+          python -m src.weather_shift
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase0-weather-audit
+          path: results/
