@@ -1,0 +1,33 @@
+name: E0-B building audit
+on:
+  push:
+    paths:
+      - 'src/building_audit.py'
+      - 'tests/test_building_audit.py'
+      - '.github/workflows/building_audit.yml'
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - run: |
+          mkdir -p data
+          ref=$(git ls-remote https://github.com/buds-lab/building-data-genome-project-2.git refs/heads/master | cut -f1)
+          test -n "$ref"
+          printf '%s\n' "$ref" > data/upstream_revision.txt
+          for pair in metadata/metadata.csv meters/raw/electricity.csv weather/weather.csv; do
+            curl --fail --location --retry 3 --max-time 300 "https://media.githubusercontent.com/media/buds-lab/building-data-genome-project-2/$ref/data/$pair" -o "data/${pair##*/}"
+          done
+          python -m src.building_audit
+          cp data/upstream_revision.txt results/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e0b-building-audit
+          path: results/
