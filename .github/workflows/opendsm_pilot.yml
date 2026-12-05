@@ -1,8 +1,9 @@
-name: v3.8 OpenDSM integration pilot
+name: v3.8.1 OpenDSM integration pilot
 on:
   push:
     paths:
       - 'src/opendsm_pilot.py'
+      - 'requirements-opendsm.txt'
       - '.github/workflows/opendsm_pilot.yml'
   workflow_dispatch:
 jobs:
@@ -20,8 +21,10 @@ jobs:
           python-version: '3.12'
       - run: |
           mkdir -p results
-          pip install 'opendsm==1.2.7' pytest
+          pip install -r requirements-opendsm.txt
+          pip check
           pip freeze > results/environment.txt
+          python -c "from skfda.preprocessing.dim_reduction import FPCA; print(FPCA)"
           python -c "from opendsm import eemeter as em; print(em.HourlyModel, em.HourlyBaselineData, em.HourlyReportingData)"
           python -m pytest -q
       - run: |
