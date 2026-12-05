@@ -1,0 +1,33 @@
+name: v3.4 portfolio covariance pilot
+on:
+  push:
+    paths:
+      - 'src/portfolio_pilot.py'
+      - 'tests/test_portfolio_pilot.py'
+      - '.github/workflows/portfolio_pilot.yml'
+  workflow_dispatch:
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: baseline-pilot
+          path: results
+          github-token: ${{ github.token }}
+          run-id: 47549876027
+      - run: python -m src.portfolio_pilot
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-pilot
+          path: |
+            results/portfolio_pilot.csv
+            results/portfolio_site_summary.csv
+            results/portfolio_summary.csv
