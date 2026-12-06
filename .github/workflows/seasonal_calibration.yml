@@ -1,0 +1,31 @@
+name: v4.3 rolling portfolio calibration
+on:
+  push:
+    paths:
+      - 'src/seasonal_calibration.py'
+      - 'tests/test_seasonal_calibration.py'
+      - '.github/workflows/seasonal_calibration.yml'
+  workflow_dispatch:
+jobs:
+  calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: five-model-benchmark
+          path: data
+          github-token: ${{ github.token }}
+          run-id: 47594732070
+      - run: python -m src.seasonal_calibration
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rolling-portfolio-calibration
+          path: results/
