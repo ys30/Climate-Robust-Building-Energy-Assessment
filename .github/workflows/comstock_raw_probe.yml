@@ -1,0 +1,23 @@
+name: v4.4.5 ComStock raw metadata probe
+on:
+  push:
+    paths:
+      - 'src/comstock_raw_probe.py'
+      - '.github/workflows/comstock_raw_probe.yml'
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m src.comstock_raw_probe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comstock-raw-probe
+          path: results/
