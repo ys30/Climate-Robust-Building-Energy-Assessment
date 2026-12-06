@@ -1,0 +1,3 @@
+# v4.4 inventory findings
+Run 47607745045 succeeded, 19 tests passed. 32000 objects, 14811 state/ID matches (92.56875% of 16000 per year). AZ 1809, CA 1862, CO 1767, FL 1904, IL 1846, NY 1936, TX 1797, WA 1890. Every state listing truncated at 2000 objects; lexicographic prefix selection is not representative. Metadata listings also truncated. IDs alone do not establish weather-only equivalence.
+v4.4.1 freezes candidate inventory and inspects remote Parquet schema with HTTP range reads. Two fixed-seed candidates per state, both years, and bounded baseline metadata schema candidates. Record errors and schemas. Attribute value comparison follows after schema discovery; no causal or simulation configuration equivalence claim. 
