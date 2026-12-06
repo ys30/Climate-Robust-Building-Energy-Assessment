@@ -1,5 +1,5 @@
 """Read baseline county metadata and compare reported input attributes, not outcomes."""
-import argparse,json,urllib.parse,urllib.request,xml.etree.ElementTree as ET
+import argparse,json,re,urllib.parse,urllib.request,xml.etree.ElementTree as ET
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
@@ -29,10 +29,21 @@ def read_state(year,state):
     with ThreadPoolExecutor(max_workers=12) as pool: results=list(pool.map(fetch,dirs))
     frames=[f for f,_ in results if f is not None]
     return (pd.concat(frames,ignore_index=True) if frames else pd.DataFrame()),[s for _,s in results]
+def normalize_id(f):
+    if f.empty:raise ValueError('Metadata frame empty; inspect download status')
+    f=f.copy()
+    aliases={'bldgid','buildingid','building','inbldgid','inbuildingid','inbuilding','buildingidentifier','bldgidentifier'}
+    hits=[c for c in f.columns if re.sub(r'[^a-z0-9]','',str(c).lower()) in aliases]
+    if len(hits)!=1:raise ValueError(f'Expected one explicit building ID field, found {hits}; headers={list(f.columns)[:60]}')
+    values=pd.to_numeric(f[hits[0]],errors='raise')
+    if values.isna().any() or not np.isfinite(values).all() or not values.eq(np.floor(values)).all():raise ValueError('Invalid building IDs')
+    f=f.rename(columns={hits[0]:'building_id'})
+    f['building_id']=values.astype('int64')
+    return f
+
 def compare(a,b,ids):
     # Only in.* reported input columns and source county; never energy outcomes.
-    idcol=next((c for c in ['bldg_id','building_id'] if c in a and c in b),None)
-    if idcol is None:raise ValueError('Building ID column not found')
+    a=normalize_id(a);b=normalize_id(b);idcol='building_id'
     a=a[a[idcol].isin(ids)].set_index(idcol);b=b[b[idcol].isin(ids)].set_index(idcol)
     if a.index.has_duplicates or b.index.has_duplicates:raise ValueError('Duplicate metadata IDs')
     fields=sorted(set(c for c in a if c.startswith('in.') or c=='_source_county') & set(b))
@@ -59,11 +70,13 @@ def main():
         frames={}
         for year in YEARS:
             f,s=read_state(year,state);frames[year]=f;status.extend(s);schemas[f'{year}_{state}']=list(f.columns)
+            print(year,state,'rows',len(f),'files',len(s),'errors',sum(bool(v['error']) for v in s),'headers',list(f.columns)[:60],flush=True)
+            if s and f.empty:print('sample download errors',[v['error'] for v in s[:3]],flush=True)
         ids=pairs.loc[pairs.state.eq(state),'building_id']
         try:
             rows,dd,cols=compare(frames[2012],frames[2018],ids)
             detail.append(dd.assign(state=state));fields.extend(dict(state=state,**r) for r in rows)
-            audit.append(dict(state=state,candidates=len(ids),metadata_pairs=len(dd),shared_input_fields=len(cols),all_observed_equal=int(((dd.n_different==0)&(dd.n_missing==0)).sum()),error=''))
+            audit.append(dict(state=state,candidates=len(ids),metadata_pairs=len(dd),shared_input_fields=len(cols),all_observed_equal=int(((dd.n_different==0)&(dd.n_missing==0)).sum()) if any(c.startswith('in.') for c in cols) else 0,error=''))
         except Exception as e:audit.append(dict(state=state,candidates=len(ids),metadata_pairs=0,error=str(e)))
         print(audit[-1],flush=True)
     pd.DataFrame(status).to_csv(o/'metadata_download_status.csv',index=False)
