@@ -1,5 +1,5 @@
 """Read baseline county metadata and compare reported input attributes, not outcomes."""
-import argparse,json,re,urllib.parse,urllib.request,xml.etree.ElementTree as ET
+import argparse,json,re,io,gzip,tarfile,urllib.parse,urllib.request,xml.etree.ElementTree as ET
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
@@ -15,6 +15,16 @@ def counties(prefix):
         token=root.findtext('{*}NextContinuationToken')
         if not token:return out
         q['continuation-token']=token
+def read_archive(payload,expected):
+    raw=gzip.decompress(payload)
+    # The .csv.gz object is actually a gzip-compressed tar archive.
+    if raw[257:262]==b'ustar':
+        with tarfile.open(fileobj=io.BytesIO(raw),mode='r:') as tar:
+            members=[m for m in tar.getmembers() if m.isfile() and Path(m.name).name==expected]
+            if len(members)!=1:raise ValueError('Expected exactly one named CSV member')
+            return pd.read_csv(tar.extractfile(members[0]),low_memory=False)
+    return pd.read_csv(io.BytesIO(raw),low_memory=False)
+
 def read_state(year,state,ids):
     prefix=ROOT+f'comstock_amy{year}_release_2/metadata_and_annual_results/by_state_and_county/basic/csv/state={state}/'
     dirs=counties(prefix)
@@ -22,12 +32,11 @@ def read_state(year,state,ids):
         county=d.rstrip('/').split('county=')[-1]
         key=d+f'{state}_{county}_upgrade0_basic.csv.gz'
         try:
-            f=pd.read_csv(BASE+urllib.parse.quote(key,safe='/='),compression='gzip',low_memory=False)
+            with urllib.request.urlopen(BASE+urllib.parse.quote(key,safe='/='),timeout=120) as response:
+                f=read_archive(response.read(),key.rsplit('/',1)[-1].removesuffix('.gz'))
             total=len(f)
             header=str(f.columns[0])
             expected=key.rsplit('/',1)[-1].removesuffix('.gz')
-            if header==expected:
-                f=f.rename(columns={header:'building_id'})
             f=normalize_id(f)
             if 'upgrade' not in f or not pd.to_numeric(f.upgrade,errors='raise').eq(0).all():
                 raise ValueError('Non-baseline or missing upgrade field')
@@ -55,12 +64,17 @@ def compare(a,b,ids):
     # Only in.* reported input columns and source county; never energy outcomes.
     a=normalize_id(a);b=normalize_id(b);idcol='building_id'
     a=a[a[idcol].isin(ids)].set_index(idcol);b=b[b[idcol].isin(ids)].set_index(idcol)
-    # County files can contain repeated stock allocations. Never choose one arbitrarily.
-    dup_a=set(a.index[a.index.duplicated(keep=False)])
-    dup_b=set(b.index[b.index.duplicated(keep=False)])
-    ambiguous=dup_a|dup_b
+    # Compare invariant simulated attributes, not geographic allocation fields.
+    allocation={'in.county_name','in.state','in.state_name','in.nhgis_county_gisjoin','in.nhgis_puma_gisjoin','in.nhgis_state_gisjoin','in.nhgis_tract_gisjoin','in.ashrae_iecc_climate_zone_2006','in.building_america_climate_zone','_source_county'}
+    a=a.drop(columns=list(allocation),errors='ignore');b=b.drop(columns=list(allocation),errors='ignore')
+    def collapse(x):
+        counts=x.groupby(level=0).nunique(dropna=False)
+        bad=counts.index[counts.gt(1).any(axis=1)]
+        return x[~x.index.isin(bad)].loc[lambda z:~z.index.duplicated()],set(bad)
+    a,ba=collapse(a);b,bb=collapse(b)
+    ambiguous=ba|bb
     a=a[~a.index.isin(ambiguous)];b=b[~b.index.isin(ambiguous)]
-    print('Ambiguous candidate IDs excluded',len(ambiguous),flush=True)
+    print('Conflicting simulated attribute IDs excluded',len(ambiguous),flush=True)
     fields=sorted(set(c for c in a if c.startswith('in.') or c=='_source_county') & set(b))
     common=a.index.intersection(b.index)
     rows=[]
@@ -73,10 +87,12 @@ def compare(a,b,ids):
     for c in fields:
         x=a.loc[common,c];y=b.loc[common,c]
         detail[c]=np.where(x.isna()|y.isna(),'missing',np.where(x.eq(y),'same','different'))
-    detail['county_2012']=a.loc[common,'_source_county'] if '_source_county' in a else None
-    detail['county_2018']=b.loc[common,'_source_county'] if '_source_county' in b else None
     detail['n_different']=detail[fields].eq('different').sum(axis=1)
     detail['n_missing']=detail[fields].eq('missing').sum(axis=1)
+    for col in ['in.as_simulated_nhgis_county_gisjoin','in.as_simulated_nhgis_tract_gisjoin','in.as_simulated_state_name']:
+        if col in fields:
+            detail[col+'_2012']=a.loc[common,col]
+            detail[col+'_2018']=b.loc[common,col]
     return rows,detail.reset_index(),fields
 def main():
     p=argparse.ArgumentParser();p.add_argument('--data',default='data');p.add_argument('--output',default='results');a=p.parse_args()
