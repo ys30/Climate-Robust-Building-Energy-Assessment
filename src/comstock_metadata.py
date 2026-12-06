@@ -15,7 +15,7 @@ def counties(prefix):
         token=root.findtext('{*}NextContinuationToken')
         if not token:return out
         q['continuation-token']=token
-def read_state(year,state):
+def read_state(year,state,ids):
     prefix=ROOT+f'comstock_amy{year}_release_2/metadata_and_annual_results/by_state_and_county/basic/csv/state={state}/'
     dirs=counties(prefix)
     def fetch(d):
@@ -23,14 +23,24 @@ def read_state(year,state):
         key=d+f'{state}_{county}_upgrade0_basic.csv.gz'
         try:
             f=pd.read_csv(BASE+urllib.parse.quote(key,safe='/='),compression='gzip',low_memory=False)
+            total=len(f)
+            header=str(f.columns[0])
+            expected=key.rsplit('/',1)[-1].removesuffix('.gz')
+            if header==expected:
+                f=f.rename(columns={header:'building_id'})
+            f=normalize_id(f)
+            if 'upgrade' not in f or not pd.to_numeric(f.upgrade,errors='raise').eq(0).all():
+                raise ValueError('Non-baseline or missing upgrade field')
+            f=f[f.building_id.isin(ids)].copy()
+            f=f[['building_id']+[c for c in f if c.startswith('in.')]]
             f['_source_county']=county
-            return f,dict(year=year,state=state,key=key,rows=len(f),error='')
+            return f,dict(year=year,state=state,key=key,rows=total,candidate_rows=len(f),first_header=header,error='')
         except Exception as e:return None,dict(year=year,state=state,key=key,rows=0,error=str(e))
     with ThreadPoolExecutor(max_workers=12) as pool: results=list(pool.map(fetch,dirs))
     frames=[f for f,_ in results if f is not None]
     return (pd.concat(frames,ignore_index=True) if frames else pd.DataFrame()),[s for _,s in results]
 def normalize_id(f):
-    if f.empty:raise ValueError('Metadata frame empty; inspect download status')
+    if not len(f.columns):raise ValueError('Metadata frame empty; inspect download status')
     f=f.copy()
     aliases={'bldgid','buildingid','building','inbldgid','inbuildingid','inbuilding','buildingidentifier','bldgidentifier'}
     hits=[c for c in f.columns if re.sub(r'[^a-z0-9]','',str(c).lower()) in aliases]
@@ -45,7 +55,12 @@ def compare(a,b,ids):
     # Only in.* reported input columns and source county; never energy outcomes.
     a=normalize_id(a);b=normalize_id(b);idcol='building_id'
     a=a[a[idcol].isin(ids)].set_index(idcol);b=b[b[idcol].isin(ids)].set_index(idcol)
-    if a.index.has_duplicates or b.index.has_duplicates:raise ValueError('Duplicate metadata IDs')
+    # County files can contain repeated stock allocations. Never choose one arbitrarily.
+    dup_a=set(a.index[a.index.duplicated(keep=False)])
+    dup_b=set(b.index[b.index.duplicated(keep=False)])
+    ambiguous=dup_a|dup_b
+    a=a[~a.index.isin(ambiguous)];b=b[~b.index.isin(ambiguous)]
+    print('Ambiguous candidate IDs excluded',len(ambiguous),flush=True)
     fields=sorted(set(c for c in a if c.startswith('in.') or c=='_source_county') & set(b))
     common=a.index.intersection(b.index)
     rows=[]
@@ -58,8 +73,10 @@ def compare(a,b,ids):
     for c in fields:
         x=a.loc[common,c];y=b.loc[common,c]
         detail[c]=np.where(x.isna()|y.isna(),'missing',np.where(x.eq(y),'same','different'))
-    detail['n_different']=detail.eq('different').sum(axis=1)
-    detail['n_missing']=detail.eq('missing').sum(axis=1)
+    detail['county_2012']=a.loc[common,'_source_county'] if '_source_county' in a else None
+    detail['county_2018']=b.loc[common,'_source_county'] if '_source_county' in b else None
+    detail['n_different']=detail[fields].eq('different').sum(axis=1)
+    detail['n_missing']=detail[fields].eq('missing').sum(axis=1)
     return rows,detail.reset_index(),fields
 def main():
     p=argparse.ArgumentParser();p.add_argument('--data',default='data');p.add_argument('--output',default='results');a=p.parse_args()
@@ -68,8 +85,9 @@ def main():
     audit=[];fields=[];detail=[];status=[];schemas={}
     for state in STATES:
         frames={}
+        ids=set(pairs.loc[pairs.state.eq(state),'building_id'])
         for year in YEARS:
-            f,s=read_state(year,state);frames[year]=f;status.extend(s);schemas[f'{year}_{state}']=list(f.columns)
+            f,s=read_state(year,state,ids);frames[year]=f;status.extend(s);schemas[f'{year}_{state}']=list(f.columns)
             print(year,state,'rows',len(f),'files',len(s),'errors',sum(bool(v['error']) for v in s),'headers',list(f.columns)[:60],flush=True)
             if s and f.empty:print('sample download errors',[v['error'] for v in s[:3]],flush=True)
         ids=pairs.loc[pairs.state.eq(state),'building_id']
