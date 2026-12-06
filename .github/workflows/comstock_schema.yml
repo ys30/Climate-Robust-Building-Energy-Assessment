@@ -1,0 +1,30 @@
+name: v4.4.1 ComStock schema audit
+on:
+  push:
+    paths:
+      - 'src/comstock_schema.py'
+      - '.github/workflows/comstock_schema.yml'
+  workflow_dispatch:
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt pyarrow==19.0.1 fsspec==2025.3.0 aiohttp==3.11.18
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-inventory
+          path: data
+          github-token: ${{ github.token }}
+          run-id: 47607745045
+      - run: python -m src.comstock_schema
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comstock-schema
+          path: results/
