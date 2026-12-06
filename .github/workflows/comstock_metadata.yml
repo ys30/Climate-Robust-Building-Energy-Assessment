@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'src/comstock_metadata.py'
+      - 'tests/test_comstock_metadata.py'
       - '.github/workflows/comstock_metadata.yml'
   workflow_dispatch:
 jobs:
