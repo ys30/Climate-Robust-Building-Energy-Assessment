@@ -1,4 +1,4 @@
-name: v5.1 reviewer statistical tables
+name: v5.1.1 reviewer statistical tables
 on:
   push:
     paths:
@@ -23,6 +23,7 @@ jobs:
           github-token: ${{ github.token }}
           run-id: 47856990600
       - run: python -m src.revision_tables
+      - run: ls -lh results/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
