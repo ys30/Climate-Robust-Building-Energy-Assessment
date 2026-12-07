@@ -1,0 +1,5 @@
+- Cross-building residual dependence challenges independent error aggregation.
+- Daily variance inflation grows with portfolio size in the evaluated cohorts.
+- Relative variance inflation and absolute residual risk rank models differently.
+- Synchronized resampling improves interval scores but remains undercovered.
+- Reliability screening performance varies across datasets and models.
