@@ -26,6 +26,7 @@ def portfolios(g,year,repeats=30):
     # Fixed complete dates for all eligible buildings within this county and cell.
     valid=np.isfinite(x).all(axis=(0,2))
     if valid.sum()<180:return []
+    fixed_weeks=np.array([valid[i:i+7].all() for i in range(0,len(valid)-6,7)])
     rng=np.random.default_rng(42);rows=[]
     for rep in range(repeats):
         order=rng.permutation(len(b))
@@ -35,7 +36,7 @@ def portfolios(g,year,repeats=30):
             for weight,w,den in [('normalized',1/scale,n),('raw',np.ones(n),scale.sum())]:
                 z=x[:,:,ix]*w
                 week=np.stack([z[:,i:i+7,:].sum(axis=1) for i in range(0,z.shape[1]-6,7)],axis=1)
-                good=np.isfinite(week).all(axis=(0,2))
+                good=fixed_weeks & np.isfinite(week).all(axis=(0,2))
                 for i,m in enumerate(MODELS):
                     v,sd,ind=risk(z[i,valid])
                     vw=risk(week[i,good])[0] if good.sum()>=8 else np.nan
