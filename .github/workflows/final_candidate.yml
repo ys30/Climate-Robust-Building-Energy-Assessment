@@ -1,4 +1,4 @@
-name: v5.5 final review candidate
+name: v5.5.1 final review candidate
 on:
   push:
     paths:
@@ -71,13 +71,7 @@ jobs:
           print('Unique reference DOIs:',len(dois))
           PY
           for pdf in rendered/*.pdf; do
-            pdftotext "$pdf" - | grep -v '^ -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
-          sha256sum -c SHA256SUMS
-      - uses: actions/upload-artifact@v4
-        with:
-          name: final-review-candidate-v55
-          path: candidate/
- > "$pdf.txt"
+            pdftotext "$pdf" "$pdf.txt"
             test -s "$pdf.txt"
             mkdir -p "visual-qc/$(basename "$pdf" .pdf)"
             pdftoppm -r 100 -png "$pdf" "visual-qc/$(basename "$pdf" .pdf)/page"
@@ -86,5 +80,5 @@ jobs:
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: final-review-candidate-v55
+          name: final-review-candidate-v551
           path: candidate/
