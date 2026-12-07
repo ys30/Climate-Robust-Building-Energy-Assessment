@@ -1,0 +1,41 @@
+name: v5.0.1 manuscript render and QC
+on:
+  push:
+    paths:
+      - '.github/workflows/paper_render.yml'
+  workflow_dispatch:
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: manuscript-candidate-v5
+          path: candidate
+          github-token: ${{ github.token }}
+          run-id: 47891908253
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y pandoc libreoffice-writer poppler-utils fonts-liberation
+      - run: |
+          cd candidate
+          sha256sum -c SHA256SUMS
+          mkdir -p rendered
+          for doc in manuscript supplement; do
+            pandoc "$doc.md" --from=markdown --resource-path=. -o "rendered/$doc.docx"
+            libreoffice -env:UserInstallation=file:///tmp/lo-paper --headless --convert-to pdf --outdir rendered "rendered/$doc.docx"
+            test -s "rendered/$doc.pdf"
+            pdfinfo "rendered/$doc.pdf"
+            pdftotext "rendered/$doc.pdf" "rendered/$doc.txt"
+            test -s "rendered/$doc.txt"
+          done
+          cp ../paper/internal_review_v501.md rendered/
+          cd rendered
+          sha256sum *.docx *.pdf *.md > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manuscript-rendered-v501
+          path: candidate/rendered/
