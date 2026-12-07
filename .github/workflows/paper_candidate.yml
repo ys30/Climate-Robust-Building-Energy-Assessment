@@ -1,0 +1,62 @@
+name: v5.0 manuscript candidate assembly
+on:
+  push:
+    paths:
+      - '.github/workflows/paper_candidate.yml'
+  workflow_dispatch:
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p candidate/figures candidate/tables candidate/extended candidate/reproducibility
+      - uses: actions/download-artifact@v4
+        with:
+          name: publication-figures
+          path: candidate/figures
+          github-token: ${{ github.token }}
+          run-id: 47887127593
+      - uses: actions/download-artifact@v4
+        with:
+          name: frozen-paper-tables
+          path: candidate/tables
+          github-token: ${{ github.token }}
+          run-id: 47870642028
+      - uses: actions/download-artifact@v4
+        with:
+          name: harmonized-fixed-portfolios
+          path: sources/g2
+          github-token: ${{ github.token }}
+          run-id: 47856990600
+      - uses: actions/download-artifact@v4
+        with:
+          name: rolling-portfolio-calibration
+          path: sources/g3
+          github-token: ${{ github.token }}
+          run-id: 47606661671
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-reliability-external
+          path: sources/g4
+          github-token: ${{ github.token }}
+          run-id: 47867228426
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-portfolio-risk
+          path: sources/models
+          github-token: ${{ github.token }}
+          run-id: 47767739504
+      - run: |
+          cp paper/*.md candidate/
+          cp docs/{figure_captions,literature_audit_v481,g2_freeze,g4_freeze,protocol_v3}.md candidate/reproducibility/
+          cp sources/g2/harmonized_summary.csv sources/g3/rolling_summary.csv sources/g4/composition_sensitivity.csv sources/models/five_metrics.csv candidate/extended/
+          test "$(find candidate/figures -type f | wc -l)" -eq 18
+          test "$(find candidate/tables -type f | wc -l)" -eq 5
+          cd candidate
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manuscript-candidate-v5
+          path: candidate/
