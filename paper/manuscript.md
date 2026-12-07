@@ -27,6 +27,18 @@ Five baseline families were evaluated: M0 weekly hour-of-week profiles; M1 TOWT-
 
 Define hourly residual e = predicted energy minus observed energy. In a genuinely untreated reporting window this would equal baseline-induced savings error under the assumed counterfactual; here it is an observable prediction residual used as a proxy, not an observed error in actual retrofit savings. Actual treatment status is not verified for BDG2. Hourly CVRMSE is RMSE divided by mean observed reporting load; cumulative signed error is summed residual divided by summed observed load, with absolute cumulative error its magnitude. Daily residuals require 24 valid hourly records. Normalized daily residuals divide by 24 times the training-period mean hourly load.
 
+**Table 1. Fixed baseline model configurations.**
+
+| Model | Features and fitting |
+|---|---|
+| M0 | Training mean by 168 hour-of-week bins; fallback to overall training mean |
+| M1 | 168 hour-of-week indicators; temperature centered at 18°C; hinges at 0, 10, 18, 25 and 32°C; temperature terms interacted with weekday 08:00–17:00 proxy; least squares, rcond 1e-10 |
+| M2 | OpenDSM 1.2.7 HourlyModel defaults; temperature converted to Fahrenheit; positive observed loads; synthetic UTC labels |
+| M3 | Seven training-quantile knots, cubic spline, linear extrapolation; hour-of-week one-hot and occupied spline interaction; ridge alpha=1 |
+| M4 | Temperature, hour, weekday and hour-of-week; 250 trees, depth 4, learning rate .05, subsample .8, column sample 1, L2=1, seed 42, histogram tree method, squared error |
+
+M3 and M4 fit targets divided by the mean training load and rescale predictions. BDG2 M0/M1/M3/M4 use positive training loads with valid temperatures; ComStock uses nonnegative aligned training loads, and common five-model evaluation excludes zero reporting loads. The BDG2 integration records baseline and fitted-model disqualification fields but explicitly rejects reporting disqualification; ComStock explicitly rejects all three. Accordingly, the BDG2 cohort is a successful matched five-model cohort, not independently certified strict eligibility. No reporting load is a predictor.
+
 ### 2.3 Portfolio dependence
 For a portfolio of N buildings with daily residual vector e, the independence-reference variance is the sum of marginal sample variances. The joint variance is the sample variance of the synchronized sum. Their ratio VIF = Var(sum e_i) / sum Var(e_i) equals one when the net covariance contribution is zero; this does not prove independence. The standard-deviation ratio is sqrt(VIF). Signed bias is not included in this variance ratio. More explicitly,
 
