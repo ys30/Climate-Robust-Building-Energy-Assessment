@@ -1,0 +1,45 @@
+name: v4.5.2 ComStock four-model benchmark and OpenDSM gate
+on:
+  push:
+    paths:
+      - 'src/comstock_four_model.py'
+      - '.github/workflows/comstock_four_model.yml'
+  workflow_dispatch:
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-opendsm.txt xgboost==2.1.4 pyarrow==19.0.1
+      - run: pip check && python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-weather-provenance
+          path: data
+          github-token: ${{ github.token }}
+          run-id: 47694054132
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-inventory
+          path: data
+          github-token: ${{ github.token }}
+          run-id: 47607745045
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-alignment-audit
+          path: data
+          github-token: ${{ github.token }}
+          run-id: 47694949915
+      - run: python -m src.comstock_four_model
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comstock-four-model
+          path: results/
