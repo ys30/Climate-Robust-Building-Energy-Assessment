@@ -1,0 +1,31 @@
+name: v4.7 exploratory reliability screening
+on:
+  push:
+    paths:
+      - 'src/reliability_screen.py'
+      - 'tests/test_reliability_screen.py'
+      - '.github/workflows/reliability_screen.yml'
+  workflow_dispatch:
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: rolling-portfolio-calibration
+          path: data
+          github-token: ${{ github.token }}
+          run-id: 47606661671
+      - run: python -m src.reliability_screen
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reliability-screen
+          path: results/
