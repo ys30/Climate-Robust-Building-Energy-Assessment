@@ -28,3 +28,6 @@ Exact run IDs: BDG2 benchmark 47594732070; rolling calibration 47606661671; ComS
 
 ## S7. Open review gates
 Author declarations; full-text literature comparison (especially utility program aggregation equations); Scopus/WoS coverage; independent simulation clock provenance; visual inspection of rendered figures; complete bibliographic metadata; journal selection and formatting. No unsupported novelty or IPMVP compliance claims.
+
+## S8. Reviewer-requested statistical tables and eligibility audit
+Run 47904962740: table_S2_risk_intervals_loo.csv (200 rows), table_S3_absolute_sd_and_vif.csv (50 rows), table_S4_paired_model_contrasts.csv (160 rows). Metric-specific complete-case group support; separately aggregated medians are not algebraically interchangeable. Daily SD is relative to training energy, not an annual savings confidence interval. Original BDG2 run 47594732070 logs contain 182 successful done records, each with baseline, model and reporting disqualification fields equal to the string `[]`. ComStock explicitly rejected all three; BDG2 explicitly rejected reporting and recorded the other two. No additional exclusions indicated by the recorded fields; no independent certification.
