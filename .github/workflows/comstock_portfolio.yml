@@ -1,0 +1,30 @@
+name: v4.5.5 ComStock portfolio aggregation
+on:
+  push:
+    paths:
+      - 'src/comstock_portfolio.py'
+      - '.github/workflows/comstock_portfolio.yml'
+  workflow_dispatch:
+jobs:
+  portfolio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: comstock-scaled-*
+          path: data
+          github-token: ${{ github.token }}
+          run-id: 47754949463
+      - run: python -m src.comstock_portfolio
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comstock-portfolio-risk
+          path: results/
