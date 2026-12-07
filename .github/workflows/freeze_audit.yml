@@ -1,0 +1,48 @@
+name: v4.8 frozen results audit
+on:
+  push:
+    paths:
+      - 'src/freeze_audit.py'
+      - '.github/workflows/freeze_audit.yml'
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: harmonized-fixed-portfolios
+          path: data/g2
+          github-token: ${{ github.token }}
+          run-id: 47856990600
+      - uses: actions/download-artifact@v4
+        with:
+          name: rolling-portfolio-calibration
+          path: data/g3
+          github-token: ${{ github.token }}
+          run-id: 47606661671
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-reliability-external
+          path: data/g4
+          github-token: ${{ github.token }}
+          run-id: 47867228426
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-portfolio-risk
+          path: data/models
+          github-token: ${{ github.token }}
+          run-id: 47767739504
+      - run: python -m src.freeze_audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frozen-paper-tables
+          path: results/
