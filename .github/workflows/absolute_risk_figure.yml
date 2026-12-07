@@ -1,0 +1,29 @@
+name: v5.2.1 absolute portfolio risk figures
+on:
+  push:
+    paths:
+      - '.github/workflows/absolute_risk_figure.yml'
+      - 'src/absolute_risk_figure.py'
+  workflow_dispatch:
+jobs:
+  figures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt matplotlib==3.10.1
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: reviewer-statistical-tables
+          path: data
+          github-token: ${{ github.token }}
+          run-id: 47904962740
+      - run: python -m src.absolute_risk_figure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: absolute-risk-figures
+          path: results/
