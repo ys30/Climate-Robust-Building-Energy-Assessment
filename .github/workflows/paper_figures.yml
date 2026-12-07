@@ -1,0 +1,30 @@
+name: v4.9 publication figure candidates
+on:
+  push:
+    paths:
+      - 'src/paper_figures.py'
+      - '.github/workflows/paper_figures.yml'
+  workflow_dispatch:
+jobs:
+  figures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt matplotlib==3.10.1
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: frozen-paper-tables
+          path: data
+          github-token: ${{ github.token }}
+          run-id: 47870642028
+      - run: python -m src.paper_figures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: publication-figures
+          path: results/
