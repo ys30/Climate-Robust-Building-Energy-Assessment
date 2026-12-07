@@ -1,0 +1,85 @@
+# Beyond Error Cancellation: Cross-Building Residual Dependence and Portfolio-Level Uncertainty in Building Energy Measurement and Verification
+
+**Working manuscript — author and affiliation to be confirmed; not submission-ready.**
+
+## Abstract
+Building-level energy baseline errors may cancel when aggregated, but cancellation of signed errors does not establish that portfolio uncertainty follows an independence assumption. We examined synchronized residual dependence across five baseline models using observed electricity data from Building Data Genome Project 2 (BDG2) and matched candidate buildings from ComStock 2025 Release 2. The strict five-model cohorts comprised 182 observed and 833 simulated buildings. We compared observed portfolio residual variance with the sum of individual residual variances, using nested portfolios and common reporting dates within geographical groups. At 20 buildings, the weather-group-equal median daily variance inflation factor (VIF) ranged from 2.25 to 3.94 in BDG2 and 5.24 to 8.92 across the two literal-clock ComStock transfer directions. Only the simplest BDG2 model had a descriptive 95% bootstrap interval entirely above one in the harmonized analysis; all five ComStock models did under both calendar hypotheses. Prior-only synchronous block resampling improved interval scores relative to independent resampling in the reported BDG2 configuration, yet nominal 90% interval coverage remained substantially below target. Exploratory reliability screening did not consistently transfer across datasets. These findings distinguish absolute prediction accuracy, signed error cancellation and portfolio residual risk, and motivate explicit dependence assessment rather than automatic independence assumptions. Simulated calendar provenance, limited independent geographical groups and the absence of verified retrofit counterfactuals constrain interpretation.
+
+**Keywords:** energy baseline; measurement and verification; portfolio uncertainty; covariance; building energy; block bootstrap
+
+## 1. Introduction
+Measurement and verification (M&V) compares observed reporting-period energy use with a modeled counterfactual. Baseline prediction error contributes to uncertainty in estimated savings, particularly when several buildings are combined into a program-level estimate. The ability of individual errors to offset one another is useful but does not imply that uncertainty decreases at the rate expected under independent errors.
+
+Prior work has evaluated public-domain baseline algorithms and aggregate prediction bias (Granderson and Price, 2014; Granderson et al., 2015, 2016), including utility program applications (Granderson et al., 2017). Temporal autocorrelation and inadequate savings-interval coverage are established concerns (Touzani et al., 2019). Our contribution is a scoped empirical comparison of synchronized cross-building residual variance against its independence reference, not the variance identity itself or the first portfolio uncertainty study. The utility-program aggregation literature requires further equation-level comparison before any stronger novelty assertion.
+
+We ask whether the independence-reference variance is exceeded as portfolios grow, whether this phenomenon persists across baseline families and observed/simulated cohorts, and whether dependence-preserving resampling improves retrospective cumulative-error intervals. Calendar and risk-screening analyses provide sensitivity and exploratory extensions.
+
+## 2. Data and methods
+### 2.1 Observed and simulated cohorts
+BDG2 electricity and weather records were audited for 2016 training and 2017 reporting. Of 1,636 metadata entries, 1,334 were training-eligible under the initial joint-completeness rule; the strict five-model benchmark retained 182 buildings from a selected 205-building cohort. This is a conditional development cohort, not a representative census. The harmonized portfolio analysis retained ten sites overall and five weather groups supporting 20-building comparisons.
+
+ComStock 2025 Release 2 AMY 2012 and 2018 candidate pairs were screened on shared observed metadata fields and simulated geography. Of 14,811 initial state/ID matches, 863 passed the strict retained-field comparison and subsequent selection. All 863 produced four-model fits; 833 completed the five-model design in both directions under both calendar conventions. Matching retained attributes does not establish identical simulator inputs or a controlled weather-only intervention.
+
+The 2012 load series contains 35,040 quarter-hour records despite the leap-year weather series having 8,784 hourly records. Literal-clock and no-leap positional alignment were evaluated separately without choosing an interpretation based on prediction accuracy. Quarter-hour end labels were aggregated to hourly intervals; weather end labels were shifted to interval starts. Cross-year fitting uses common month-day-hour labels and never trains and tests on the same full year. The physical simulation calendar remains unresolved.
+
+### 2.2 Baseline models and metrics
+Five baseline families were evaluated: M0 weekly hour-of-week profiles; M1 TOWT-like linear temperature hinges and occupied-hour interactions; M2 OpenDSM HourlyModel v1.2.7; M3 GAM-like spline features and ridge regression; and M4 XGBoost. M1 and M3 are research approximations, not certified implementations. OpenDSM data sufficiency and fitting restrictions were retained; synthetic UTC tags used for its API are not evidence of physical timezone alignment.
+
+Define hourly residual e = predicted energy minus observed energy. In a pseudo-untreated reporting window this equals baseline-induced savings error. Actual treatment status is not verified for BDG2. Hourly CVRMSE is RMSE divided by mean observed reporting load; cumulative signed error is summed residual divided by summed observed load, with absolute cumulative error its magnitude. Daily residuals require 24 valid hourly records. Normalized daily residuals divide by 24 times the training-period mean hourly load.
+
+### 2.3 Portfolio dependence
+For a portfolio of N buildings with daily residual vector e, the independence-reference variance is the sum of marginal sample variances. The joint variance is the sample variance of the synchronized sum. Their ratio VIF = Var(sum e_i) / sum Var(e_i) equals one when the net covariance contribution is zero; this does not prove independence. The standard-deviation ratio is sqrt(VIF). Signed bias is not included in this variance ratio.
+
+Within each site or simulated county and experimental cell, the harmonized analysis requires at least 180 dates with complete residuals for all eligible buildings and models. Thirty seeded permutations produce nested prefixes at sizes 2, 5, 10, 20, 50 and 100 where supported. Weekly results use complete nonoverlapping seven-day blocks. Both raw and training-energy-normalized residuals are evaluated. The main comparison balances geographical membership across sizes through N=20, aggregates subset medians within sites/counties and then equal-weights weather groups. Descriptive 95% percentile intervals use 5,000 group bootstrap draws. Exact weather-file hash groups need not be independent; sign tests and Holm adjustment are exploratory. No pooled cross-dataset effect is estimated.
+
+### 2.4 Cumulative-error calibration and exploratory screening
+BDG2 retrospective rolling 30-day pseudo-report windows start after the first 181 reporting days. U0 uses independent Gaussian errors with historical mean bias, U1 independently resamples contiguous residual blocks per building, U2 synchronizes block starts across buildings, and U3 restricts synchronized resampling to the most recent 90 days. The reported configuration uses 1,000 draws, seven-day blocks, five-building portfolios and nominal 90% intervals on common supported windows. Interval score penalizes interval width and misses. Calibration uses only prior residuals, but these residuals would not be observable after a real intervention.
+
+The exploratory screening score is max(abs(L),abs(U))/30, with L and U the U2 normalized cumulative-error interval endpoints. Actual exceedance is abs(cumulative normalized error)/30 greater than a tolerance. Fixed tolerances are 2%, 5% and 10% of training daily energy; acceptance uses tolerance multipliers 0.5, 1 and 2 or no screen. We compare retention, conditional accepted error, and same-accepted-site baseline error; pooled-window comparisons are sensitivity analyses. No operational certification is inferred.
+
+## 3. Results
+### 3.1 Portfolio variance inflation
+In the harmonized BDG2 analysis, median normalized daily VIF rose monotonically from approximately 1.14–1.18 at two buildings to 2.25–3.94 at twenty across the five models (Figure 1). The N=20 estimates for M0 through M4 were 3.943, 2.997, 2.250, 2.999 and 2.976. Their descriptive intervals were [2.535,7.700], [0.803,7.448], [0.798,5.544], [0.801,7.441] and [0.762,7.322], respectively (Figure 2). Thus the stronger fixed-date sensitivity does not reproduce interval exclusion of one for all BDG2 models.
+
+ComStock yielded 125,480 portfolio evaluation records across 57 counties and 52 exact paired weather-file hash groups. At N=20, ten weather groups supported the balanced comparison. Literal-clock forward VIF estimates were 8.920, 5.676, 7.282, 5.639 and 5.578; reverse estimates were 8.727, 5.236, 7.820, 5.328 and 5.838. All ComStock descriptive intervals at this scale exceeded one under both calendar hypotheses. The single-county N=100 case is not a population estimate. Results demonstrate conditional empirical replication rather than a universal scaling law.
+
+![Figure 1](figures/fig1_balanced_scaling.png)
+
+![Figure 2](figures/fig2_cluster_intervals.png)
+
+### 3.2 Prediction accuracy and calendar sensitivity
+For 833 strict ComStock buildings under literal-clock alignment, XGBoost had the lowest median hourly CVRMSE in both transfer directions (9.35%, 9.67%), whereas TOWT-like had the lowest median absolute cumulative error (0.514%, 0.553%). These are marginal medians, not paired superiority tests. Alternative calendar conventions materially change hourly performance (Figure S1); accuracy cannot identify the correct convention independently.
+
+![Figure 3](figures/fig3_model_accuracy.png)
+
+### 3.3 Calibration
+In the five-building, seven-day-block, nominal 90% BDG2 configuration, independent-block coverage was approximately 0.44–0.48 across models and synchronized-block coverage approximately 0.48–0.51. Synchronous intervals had lower interval scores than independent blocks in this configuration but remained substantially undercovered. Recent-history restriction did not consistently improve results. These findings support retaining cross-building dependence in uncertainty analysis, not treating synchronization alone as a calibrated solution.
+
+![Figure 4](figures/fig4_calibration.png)
+
+### 3.4 Screening
+At five buildings, 5% tolerance and unit multiplier, the same-accepted-site BDG2 error-rate difference for OpenDSM was -28.03 percentage points with 18.07% site-equal retention. In literal-clock ComStock the corresponding differences were +2.50 and +6.30 points with 85.59% and 70.77% retention. Pooled-window weighting can reverse the direction. Screening efficacy therefore depends on dataset, model and weighting, and no universal threshold is supported.
+
+![Figure 5](figures/fig5_screening_sensitivity.png)
+
+## 4. Discussion
+The portfolio variance identity clarifies why cancellation and dependence are compatible. Even when average absolute error decreases with portfolio size, positive net covariance can make the reduction slower than predicted by independence. A smaller VIF does not necessarily mean smaller absolute portfolio variance because the marginal variances also differ. Hourly model rankings likewise need not determine cumulative-error rankings.
+
+The observed and simulated results have different evidential scopes. BDG2 is a real-world observational benchmark with unknown operational changes, limited groups and selection through strict model eligibility. ComStock provides a much larger conditional simulated cohort, but unresolved calendar and input equivalence prevent weather-only causal attribution. Shared weather and schedules are plausible contributors, not experimentally identified mechanisms. Prior calendar/weather residualization did not consistently remove covariance; a causal weather explanation is therefore unsupported.
+
+The calibration findings indicate that synchronized sampling alone cannot address seasonal bias or nonstationarity. The exploratory screen illustrates a risk-retention tradeoff, but retrospective access to pseudo-untreated reporting residuals is a substantive barrier to operational use. Future work needs verified interventions, prospectively available uncertainty inputs, independent geographical and temporal replication, and validated simulation clocks.
+
+## 5. Conclusions
+Across the evaluated cohorts, portfolio residual variance often exceeded the independence reference and its median ratio grew with portfolio size. Evidence was more consistent in ComStock than in the small harmonized BDG2 groups. Explicit covariance accounting, separate cumulative-error metrics and transparent calibration diagnostics are warranted. These findings do not establish IPMVP compliance, causal climate effects, universal screening rules or a new theoretical variance identity.
+
+## Declarations
+Author, affiliation, funding, competing interests and author contributions: confirm before submission. Public source data and code are identified in the accompanying reproducibility notes. A permanent archive DOI has not been assigned.
+
+## References (working DOI ledger; final bibliographic metadata and full-text comparison pending)
+- Granderson and Price (2014). https://doi.org/10.1016/j.energy.2014.01.074
+- Granderson et al. (2015). https://doi.org/10.1016/j.apenergy.2015.01.026
+- Granderson et al. (2016). https://doi.org/10.1016/j.apenergy.2016.04.049
+- Granderson et al. (2017). https://escholarship.org/uc/item/61r4t6jt
+- Touzani et al. (2019). https://doi.org/10.1016/j.enbuild.2019.03.041
+- Miller et al. (2020). BDG2 data descriptor. https://doi.org/10.1038/s41597-020-00712-x
+- ComStock dataset documentation. https://comstock.nlr.gov/page/datasets
