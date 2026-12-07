@@ -1,0 +1,37 @@
+name: v4.6 balanced cross-dataset portfolio validation
+on:
+  push:
+    paths:
+      - 'src/cross_dataset.py'
+      - 'tests/test_cross_dataset.py'
+      - '.github/workflows/cross_dataset.yml'
+  workflow_dispatch:
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-portfolio-risk
+          path: data/bdg2
+          github-token: ${{ github.token }}
+          run-id: 47598409305
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-portfolio-risk
+          path: data/comstock
+          github-token: ${{ github.token }}
+          run-id: 47767739504
+      - run: python -m src.cross_dataset
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-dataset-balanced
+          path: results/
