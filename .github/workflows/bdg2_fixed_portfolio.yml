@@ -1,0 +1,42 @@
+name: v4.6.1 harmonized fixed-date nested portfolios
+on:
+  push:
+    paths:
+      - 'src/bdg2_fixed_portfolio.py'
+      - '.github/workflows/bdg2_fixed_portfolio.yml'
+  workflow_dispatch:
+jobs:
+  harmonize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: five-model-benchmark
+          path: data/bdg2
+          github-token: ${{ github.token }}
+          run-id: 47594732070
+      - uses: actions/download-artifact@v4
+        with:
+          name: baseline-pilot
+          path: data/weather
+          github-token: ${{ github.token }}
+          run-id: 47549876027
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-portfolio-risk
+          path: data/comstock
+          github-token: ${{ github.token }}
+          run-id: 47767739504
+      - run: python -m src.bdg2_fixed_portfolio
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: harmonized-fixed-portfolios
+          path: results/
