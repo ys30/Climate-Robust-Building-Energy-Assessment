@@ -1,0 +1,62 @@
+name: v5.3 revised manuscript candidate
+on:
+  push:
+    paths:
+      - '.github/workflows/revised_candidate.yml'
+  workflow_dispatch:
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: manuscript-candidate-v5
+          path: candidate
+          github-token: ${{ github.token }}
+          run-id: 47891908253
+      - uses: actions/download-artifact@v4
+        with:
+          name: absolute-risk-figures
+          path: candidate/figures
+          github-token: ${{ github.token }}
+          run-id: 47925878676
+      - uses: actions/download-artifact@v4
+        with:
+          name: reviewer-statistical-tables
+          path: candidate/tables
+          github-token: ${{ github.token }}
+          run-id: 47904962740
+      - run: |
+          cp paper/*.md candidate/
+          cp docs/{figure_captions,literature_audit_v52}.md candidate/reproducibility/
+          sudo apt-get update -qq
+          sudo apt-get install -y pandoc libreoffice-writer poppler-utils fonts-liberation
+      - run: |
+          cd candidate
+          test "$(find figures -type f | wc -l)" -eq 24
+          test "$(find tables -type f | wc -l)" -eq 8
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          for p in [Path('manuscript.md'),Path('supplement.md')]:
+              for link in re.findall(r'!\[[^\]]*\]\(([^)]+)\)',p.read_text()):
+                  assert Path(link).is_file(),link
+          h=[x[2:] for x in Path('highlights.md').read_text().splitlines() if x.startswith('- ')]
+          assert 3<=len(h)<=5 and max(map(len,h))<=85
+          print('Highlights lengths:',list(map(len,h)))
+          PY
+          mkdir -p rendered
+          for doc in manuscript supplement highlights cover_letter; do
+            pandoc "$doc.md" --from=markdown --resource-path=. -o "rendered/$doc.docx"
+            libreoffice -env:UserInstallation=file:///tmp/lo-revised --headless --convert-to pdf --outdir rendered "rendered/$doc.docx"
+            test -s "rendered/$doc.pdf"
+            pdfinfo "rendered/$doc.pdf" | grep Pages
+          done
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revised-candidate-v53
+          path: candidate/
