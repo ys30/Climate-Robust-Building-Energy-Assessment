@@ -1,0 +1,90 @@
+name: v5.5 final review candidate
+on:
+  push:
+    paths:
+      - '.github/workflows/final_candidate.yml'
+  workflow_dispatch:
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: manuscript-candidate-v5
+          path: candidate
+          github-token: ${{ github.token }}
+          run-id: 47891908253
+      - uses: actions/download-artifact@v4
+        with:
+          name: absolute-risk-figures
+          path: candidate/figures
+          github-token: ${{ github.token }}
+          run-id: 47925878676
+      - uses: actions/download-artifact@v4
+        with:
+          name: reviewer-statistical-tables
+          path: candidate/tables
+          github-token: ${{ github.token }}
+          run-id: 47904962740
+      - run: |
+          cp paper/*.md candidate/
+          cp docs/{figure_captions,literature_audit_v52}.md candidate/reproducibility/
+          sudo apt-get update -qq
+          sudo apt-get install -y pandoc libreoffice-writer poppler-utils fonts-liberation
+      - run: |
+          cd candidate
+          test "$(find figures -type f | wc -l)" -eq 24
+          test "$(find tables -type f | wc -l)" -eq 8
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          for p in [Path('manuscript.md'),Path('supplement.md')]:
+              for link in re.findall(r'!\[[^\]]*\]\(([^)]+)\)',p.read_text()):
+                  assert Path(link).is_file(),link
+          h=[x[2:] for x in Path('highlights.md').read_text().splitlines() if x.startswith('- ')]
+          assert 3<=len(h)<=5 and max(map(len,h))<=85
+          print('Highlights lengths:',list(map(len,h)))
+          PY
+          git -C .. rev-parse HEAD > reproducibility/source_commit.txt
+          mkdir -p rendered
+          for doc in manuscript supplement highlights cover_letter; do
+            pandoc "$doc.md" --from=markdown --resource-path=. -o "rendered/$doc.docx"
+            libreoffice -env:UserInstallation=file:///tmp/lo-revised --headless --convert-to pdf --outdir rendered "rendered/$doc.docx"
+            test -s "rendered/$doc.pdf"
+            pdfinfo "rendered/$doc.pdf" | grep Pages
+          done
+          python - <<'PY'
+          import re, zipfile, xml.etree.ElementTree as ET
+          from pathlib import Path
+          text=Path('manuscript.md').read_text()
+          assert 'v5.4.1' in text
+          refs=text.split('## References',1)[1]
+          dois=re.findall(r'https://doi.org/([^\s]+)',refs)
+          assert len(dois)==len(set(dois))
+          with zipfile.ZipFile('rendered/manuscript.docx') as z:
+              root=ET.fromstring(z.read('word/document.xml'))
+              equations=list(root.iter('{http://schemas.openxmlformats.org/officeDocument/2006/math}oMath'))
+              assert len(equations)>=2, 'Missing Word math objects'
+              print('Word math objects:',len(equations))
+          print('Unique reference DOIs:',len(dois))
+          PY
+          for pdf in rendered/*.pdf; do
+            pdftotext "$pdf" - | grep -v '^ -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-review-candidate-v55
+          path: candidate/
+ > "$pdf.txt"
+            test -s "$pdf.txt"
+            mkdir -p "visual-qc/$(basename "$pdf" .pdf)"
+            pdftoppm -r 100 -png "$pdf" "visual-qc/$(basename "$pdf" .pdf)/page"
+          done
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-review-candidate-v55
+          path: candidate/
