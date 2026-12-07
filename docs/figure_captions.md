@@ -6,3 +6,6 @@ Fig 4. BDG2 rolling 30-day nominal 90% interval coverage and interval score, n=5
 Fig 5. Exploratory screening at n=5, tolerance 5% of training daily energy averaged over 30 days, multiplier 1. Site-equal accepted-minus-baseline error rate on sites with acceptance. Negative means lower exceedance; retention and pooled sensitivities reported in table. Overlapping windows are not independent.
 Fig S1. ComStock five-model hourly CVRMSE by alternative calendar conventions; neither convention selected based on accuracy, actual simulation calendar unresolved.
 All figures generated from frozen-paper-tables run 47870642028; no refit. Candidate figures require visual inspection.
+
+Fig 6. Normalized daily portfolio-average SD and independence reference at N=20 in balanced geographical groups; separate medians, not savings confidence intervals.
+Fig S2. Normalized daily portfolio-average SD under alternative ComStock calendar conventions, N=20. Both hypotheses retained. Figures 6 and S2 use reviewer-statistical-tables run 47904962740; rendered by run 47925878676.
