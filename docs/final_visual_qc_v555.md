@@ -1,0 +1,6 @@
+# v5.5.5 visual QC and archival handoff
+Verified run 48111781808, artifact 16191607690 (final-review-candidate-v554), 27 tests passed. Downloaded ZIP and checked package SHA256 locally. Reviewed an eight-figure contact sheet from the actual artifact; Figure 5 BDG2 bars restored and all five cells visible. No obvious clipping or missing series at overview scale. This is not full-size inspection of every page or independent peer review. Small legends and manuscript pagination remain layout concerns.
+
+Archive plan: preserve the exact source commit in reproducibility/source_commit.txt, frozen tables, extended results, figures, workflow identifiers and manifests. Separate code license and third-party data terms; do not claim redistribution rights without verification. Candidate is not a public archival deposit or journal submission. Author identity, affiliations, funding, contributions, competing interests, AI-use disclosure, full-text literature comparison, current journal requirements and unresolved simulation calendar provenance remain open. No DOI assigned.
+
+Primary artifact: https://github.com/ys30/Climate-Robust-Building-Energy-Assessment/actions/runs/48111781808/artifacts/16191607690
