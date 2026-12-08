@@ -1,4 +1,4 @@
-name: v5.5.3 corrected figure candidate
+name: v5.5.4 corrected figure candidate
 on:
   push:
     paths:
@@ -10,6 +10,9 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
           name: manuscript-candidate-v5
@@ -29,7 +32,9 @@ jobs:
           github-token: ${{ github.token }}
           run-id: 47904962740
       - run: |
-          python -m pip install -r requirements.txt matplotlib==3.10.1
+          python --version
+          python -m pip install --only-binary=:all: -r requirements.txt matplotlib==3.10.1
+          python -m pytest -q
           python -m src.paper_figures --data candidate/tables --output candidate/figures
           cp paper/*.md candidate/
           cp docs/{figure_captions,literature_audit_v52}.md candidate/reproducibility/
@@ -82,5 +87,5 @@ jobs:
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: final-review-candidate-v553
+          name: final-review-candidate-v554
           path: candidate/
