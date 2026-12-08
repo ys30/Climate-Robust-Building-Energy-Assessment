@@ -31,6 +31,7 @@ def main():
         z=cell(g2,c)
         for m,l,col in zip(MODELS,LABELS,COLORS):
             q=z[z.model==m].sort_values('n')
+            assert list(q.n)==[2,5,10,20] and np.isfinite(q.estimate).all(), (c,m)
             ax.plot(q.n,q.estimate,marker='o',label=l,color=col,linewidth=1.4)
         ax.axhline(1,color='0.5',ls='--');ax.set_xticks([2,5,10,20]);ax.set_xlabel('Buildings per portfolio');ax.set_title(c[-1])
     axs[0].set_ylabel('Daily variance inflation factor')
@@ -39,6 +40,7 @@ def main():
     fig,axs=plt.subplots(1,3,figsize=(10,3.6),sharey=True,layout='constrained')
     for ax,c in zip(axs,CELLS[:3]):
         q=cell(g2,c).query('n==20').set_index('model').reindex(MODELS)
+        assert np.isfinite(q[['estimate','lo','hi']]).all().all(), c
         for i,(m,col) in enumerate(zip(MODELS,COLORS)):
             z=q.loc[m];ax.errorbar(z.estimate,i,xerr=[[z.estimate-z.lo],[z.hi-z.estimate]],fmt='o',color=col,capsize=3)
         ax.axvline(1,color='0.5',ls='--');ax.set_title(c[-1]);ax.set_xlabel('Daily VIF')
@@ -60,7 +62,11 @@ def main():
     fig,ax=plt.subplots(figsize=(9,3.8),layout='constrained')
     x=np.arange(5)
     for i,c in enumerate(CELLS):
-        q=cell(g4,c).set_index('model').reindex(MODELS)
+        screen_cell=(c[0],'observed',*c[2:]) if c[0]=='BDG2' else c
+        z=cell(g4,screen_cell)
+        assert len(z)==5 and set(z.model)==set(MODELS), f'Incomplete screening cell: {screen_cell}'
+        q=z.set_index('model').reindex(MODELS)
+        assert np.isfinite(q.delta_same_sites).all(), f'Nonfinite screening values: {screen_cell}'
         ax.bar(x+(i-2)*.15,q.delta_same_sites*100,width=.14,label=c[-1])
     ax.axhline(0,color='0.4');ax.set_xticks(x,LABELS);ax.set_ylabel('Accepted minus baseline error rate (pp)');ax.legend(fontsize=7,ncol=2)
     save(fig,o,'fig5_screening_sensitivity')
