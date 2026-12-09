@@ -79,13 +79,17 @@ def main():
     summarize(f,o)
 
 def summarize(f,o):
+    f=f.copy()
+    f['day']=pd.to_datetime(f['day'],errors='raise')
     rows=[]
+    coverage=[]
     for (county,split),g in f.groupby(['county','split']):
         p=g.pivot(index='day',columns=['building_id','model'],values='residual').sort_index()
         b=sorted(g.building_id.unique());p=p.reindex(pd.date_range(p.index.min(),p.index.max()))
         sc=g.groupby('building_id').scale.first().reindex(b).to_numpy()
         x=np.stack([p.loc[:,[(i,m) for i in b]].to_numpy() for m in MODELS])
         valid=np.isfinite(x).all(axis=(0,2))
+        coverage.append(dict(county=county,split=split,buildings=len(b),common_days=int(valid.sum())))
         if len(b)<2 or valid.sum()<150:continue
         rng=np.random.default_rng(42)
         for n in [2,5,10,20]:
@@ -100,6 +104,7 @@ def summarize(f,o):
                             if len(blocks)<5:continue
                             v=dependence(blocks)
                             if v is not None:rows.append(dict(county=county,split=split,model=m,n=n,subset=';'.join(str(b[i]) for i in ix),weighting=weight,horizon=h,windows=len(blocks),**v))
+    pd.DataFrame(coverage).to_csv(o/'county_coverage.csv',index=False)
     out=pd.DataFrame(rows)
     if out.empty:raise RuntimeError('No supported portfolios')
     out.to_csv(o/'portfolio.csv.gz',index=False)
