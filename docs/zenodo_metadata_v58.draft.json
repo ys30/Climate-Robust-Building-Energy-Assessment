@@ -1,0 +1,26 @@
+{
+  "title": "Beyond Error Cancellation: Cross-Building Residual Dependence and Portfolio-Level Uncertainty in Building Energy Measurement and Verification — Reproducibility materials",
+  "description": "Research reproducibility materials for a conditional empirical analysis of synchronized cross-building baseline prediction residuals using 182 observed BDG2 buildings and 833 simulated ComStock buildings across five baseline models. Includes frozen aggregate result tables, figures, source code, tests, workflows and provenance. At portfolio size 20, normalized daily variance inflation factors ranged from 2.25 to 3.94 in BDG2 and 5.24 to 8.92 across literal-clock ComStock directions. Synchronized block resampling improved interval scores in the reported BDG2 configuration but coverage remained 48–51% at nominal 90%. The study does not verify actual retrofit savings, physical simulation calendar semantics, causal climate effects, or standards compliance. Internal research candidate; not externally peer reviewed.",
+  "version": "1.0.0-research-candidate",
+  "resource_type": "dataset",
+  "keywords": [
+    "building energy",
+    "measurement and verification",
+    "portfolio uncertainty",
+    "baseline residual covariance",
+    "OpenDSM",
+    "ComStock",
+    "BDG2",
+    "block bootstrap"
+  ],
+  "source_repository": "https://github.com/ys30/Climate-Robust-Building-Energy-Assessment",
+  "frozen_commit": "97cc28c81b10e64ed4e9c15c91cc59ecbc01133b",
+  "artifact_url": "https://github.com/ys30/Climate-Robust-Building-Energy-Assessment/actions/runs/48235282472/artifacts/16252126758",
+  "archive_sha256": "97bad753ea43e06c728bebe5c6287de5b309617ed896666831bfcd78ac3d0467",
+  "creators": null,
+  "license": null,
+  "access_right": null,
+  "publication_date": null,
+  "doi": null,
+  "status": "Local metadata planning draft; not a Zenodo API payload. Author confirmation required."
+}
