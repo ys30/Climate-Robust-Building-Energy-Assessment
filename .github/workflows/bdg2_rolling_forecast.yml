@@ -1,0 +1,42 @@
+name: v6.7 BDG2 rolling window risk forecast
+on:
+  push:
+    paths:
+      - 'src/bdg2_rolling_forecast.py'
+      - '.github/workflows/bdg2_rolling_forecast.yml'
+  workflow_dispatch:
+jobs:
+  harmonize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: five-model-benchmark
+          path: data/bdg2
+          github-token: ${{ github.token }}
+          run-id: 47594732070
+      - uses: actions/download-artifact@v4
+        with:
+          name: baseline-pilot
+          path: data/weather
+          github-token: ${{ github.token }}
+          run-id: 47549876027
+      - uses: actions/download-artifact@v4
+        with:
+          name: bdg2-baseline-cv-v64
+          path: data/cv
+          github-token: ${{ github.token }}
+          run-id: 48369465603
+      - run: python -m src.bdg2_rolling_forecast
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bdg2-rolling-forecast-v67
+          path: results/
