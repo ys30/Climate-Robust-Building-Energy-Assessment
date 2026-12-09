@@ -1,0 +1,30 @@
+name: v7.0 calibration score decomposition
+on:
+  push:
+    paths:
+      - 'src/calibration_decomposition.py'
+      - '.github/workflows/calibration_decomposition.yml'
+  workflow_dispatch:
+jobs:
+  calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: rolling-portfolio-calibration
+          path: data
+          github-token: ${{ github.token }}
+          run-id: 47606661671
+      - run: python -m src.calibration_decomposition
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: calibration-decomposition-v70
+          path: results/
