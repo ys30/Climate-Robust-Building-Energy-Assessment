@@ -1,0 +1,44 @@
+name: v7.6.3 baseline-only interval comparison
+on:
+  push:
+    paths:
+      - 'src/bdg2_baseline_interval_v763.py'
+      - '.github/workflows/bdg2_baseline_interval_v763.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: bdg2-baseline-cv-v64
+          path: data/cv
+          github-token: ${{ github.token }}
+          run-id: 48369465603
+      - uses: actions/download-artifact@v4
+        with:
+          name: five-model-benchmark
+          path: data/frozen
+          github-token: ${{ github.token }}
+          run-id: 47594732070
+      - uses: actions/download-artifact@v4
+        with:
+          name: bpa-fsu-v73
+          path: data/fsu
+          github-token: ${{ github.token }}
+          run-id: 48385223539
+      - run: python -m src.bdg2_baseline_interval_v763
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baseline-interval-v763
+          path: results/
