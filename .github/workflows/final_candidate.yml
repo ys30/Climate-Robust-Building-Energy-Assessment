@@ -1,4 +1,4 @@
-name: v5.5.4 corrected figure candidate
+name: v5.9 single-author submission candidate
 on:
   push:
     paths:
@@ -37,6 +37,7 @@ jobs:
           python -m pytest -q
           python -m src.paper_figures --data candidate/tables --output candidate/figures
           cp paper/*.md candidate/
+          cp docs/{CITATION.cff.draft,zenodo_metadata_v58.draft.json} candidate/reproducibility/
           cp docs/{figure_captions,literature_audit_v52}.md candidate/reproducibility/
           sudo apt-get update -qq
           sudo apt-get install -y pandoc libreoffice-writer poppler-utils fonts-liberation
@@ -54,9 +55,10 @@ jobs:
           assert 3<=len(h)<=5 and max(map(len,h))<=85
           print('Highlights lengths:',list(map(len,h)))
           PY
-          git -C .. rev-parse HEAD > reproducibility/source_commit.txt
+          printf '%s\n' 97cc28c81b10e64ed4e9c15c91cc59ecbc01133b > reproducibility/source_commit.txt
+          git -C .. rev-parse HEAD > reproducibility/submission_commit.txt
           mkdir -p rendered
-          for doc in manuscript supplement highlights cover_letter; do
+          for doc in manuscript supplement highlights cover_letter title_page; do
             pandoc "$doc.md" --from=markdown --resource-path=. -o "rendered/$doc.docx"
             libreoffice -env:UserInstallation=file:///tmp/lo-revised --headless --convert-to pdf --outdir rendered "rendered/$doc.docx"
             test -s "rendered/$doc.pdf"
@@ -66,7 +68,8 @@ jobs:
           import re, zipfile, xml.etree.ElementTree as ET
           from pathlib import Path
           text=Path('manuscript.md').read_text()
-          assert 'v5.4.1' in text
+          assert all(x in text for x in ['Yu Song','University of New Mexico, USA','yusong1@unm.edu','This research received no external funding.'])
+          assert 'author and affiliation to be confirmed' not in text
           refs=text.split('## References',1)[1]
           dois=re.findall(r'https://doi.org/([^\s]+)',refs)
           assert len(dois)==len(set(dois))
@@ -87,5 +90,5 @@ jobs:
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: final-review-candidate-v554
+          name: submission-candidate-v59
           path: candidate/
