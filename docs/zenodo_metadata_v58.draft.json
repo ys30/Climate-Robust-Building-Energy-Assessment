@@ -17,10 +17,16 @@
   "frozen_commit": "97cc28c81b10e64ed4e9c15c91cc59ecbc01133b",
   "artifact_url": "https://github.com/ys30/Climate-Robust-Building-Energy-Assessment/actions/runs/48235282472/artifacts/16252126758",
   "archive_sha256": "97bad753ea43e06c728bebe5c6287de5b309617ed896666831bfcd78ac3d0467",
-  "creators": null,
+  "creators": [
+    {
+      "name": "Song, Yu",
+      "affiliation": "University of New Mexico"
+    }
+  ],
   "license": null,
   "access_right": null,
   "publication_date": null,
   "doi": null,
-  "status": "Local metadata planning draft; not a Zenodo API payload. Author confirmation required."
+  "status": "Local metadata planning draft; not a Zenodo API payload. Author confirmation required.",
+  "funding": "No external funding"
 }
