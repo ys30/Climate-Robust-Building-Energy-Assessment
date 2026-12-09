@@ -1,4 +1,4 @@
-# Draft only: not a valid release citation until confirmed authors are supplied.
+# Draft citation; validate before release.
 cff-version: 1.2.0
 message: "If you use this research software, please cite the confirmed release."
 title: "Beyond Error Cancellation: Cross-Building Residual Dependence and Portfolio-Level Uncertainty in Building Energy Measurement and Verification"
@@ -12,6 +12,8 @@ keywords:
   - measurement and verification
   - portfolio uncertainty
   - residual covariance
-# Required authors field intentionally omitted pending author confirmation.
-# Do not rename to root CITATION.cff until validated with actual authors.
-# No DOI, license, release date, or affiliation asserted.
+authors:
+  - family-names: Song
+    given-names: Yu
+    affiliation: University of New Mexico
+# No DOI, license or release date asserted.
