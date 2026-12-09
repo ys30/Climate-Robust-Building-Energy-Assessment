@@ -1,0 +1,65 @@
+name: v5.7 reproducibility deposit candidate
+on:
+  push:
+    paths:
+      - '.github/workflows/archive_candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: final-review-candidate-v554
+          path: candidate
+          github-token: ${{ github.token }}
+          run-id: 48111781808
+      - name: Validate frozen source and package
+        run: |
+          cd candidate
+          sha256sum -c SHA256SUMS
+          test "$(cat reproducibility/source_commit.txt)" = "97cc28c81b10e64ed4e9c15c91cc59ecbc01133b"
+      - name: Export allowlisted source and aggregate results
+        run: |
+          mkdir -p deposit/software deposit/results/{tables,figures,extended} deposit/provenance
+          git archive 97cc28c81b10e64ed4e9c15c91cc59ecbc01133b src tests .github/workflows 'requirements*' | tar -x -C deposit/software
+          cp candidate/tables/*.csv deposit/results/tables/
+          cp candidate/figures/*.{png,pdf,svg} deposit/results/figures/
+          for f in harmonized_summary.csv rolling_summary.csv composition_sensitivity.csv; do
+            cp "candidate/extended/$f" deposit/results/extended/
+          done
+          cp candidate/reproducibility/source_commit.txt deposit/provenance/
+          cp candidate/reproducibility/{protocol_v3,g2_freeze,g4_freeze,figure_captions,literature_audit_v52}.md deposit/provenance/
+          cp docs/{archive_plan_v56,final_visual_qc_v555}.md deposit/provenance/
+          cp docs/archive_readme_v57.md deposit/README.md
+          cp candidate/SHA256SUMS deposit/provenance/original_candidate_checksums.txt
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('deposit')
+          assert len(list((root/'results/tables').glob('*.csv')))==8
+          assert len(list((root/'results/figures').iterdir()))==24
+          assert len(list((root/'results/extended').iterdir()))==3
+          assert (root/'software/src/paper_figures.py').exists()
+          assert (root/'software/requirements.txt').exists()
+          for p in root.rglob('*'):
+              if p.is_file():
+                  assert not any(x in p.name.lower() for x in ['cover_letter','internal_review','manuscript.docx','hourly_residuals','five_metrics.csv']), p
+          print(json.dumps({'files_before_manifest':sum(p.is_file() for p in root.rglob('*')),'tables':8,'figures':24,'extended_aggregate_tables':3,'status':'owner review only; no deposit or DOI'}))
+          PY
+          cd deposit
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reproducibility-deposit-candidate-v57
+          path: deposit/
+          include-hidden-files: true
