@@ -1,4 +1,4 @@
-name: v5.7 reproducibility deposit candidate
+name: v5.7.1 reproducibility deposit candidate
 on:
   push:
     paths:
@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -30,6 +32,7 @@ jobs:
       - name: Export allowlisted source and aggregate results
         run: |
           mkdir -p deposit/software deposit/results/{tables,figures,extended} deposit/provenance
+          git cat-file -e 97cc28c81b10e64ed4e9c15c91cc59ecbc01133b^{tree}
           git archive 97cc28c81b10e64ed4e9c15c91cc59ecbc01133b src tests .github/workflows 'requirements*' | tar -x -C deposit/software
           cp candidate/tables/*.csv deposit/results/tables/
           cp candidate/figures/*.{png,pdf,svg} deposit/results/figures/
@@ -60,6 +63,6 @@ jobs:
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: reproducibility-deposit-candidate-v57
+          name: reproducibility-deposit-candidate-v571
           path: deposit/
           include-hidden-files: true
