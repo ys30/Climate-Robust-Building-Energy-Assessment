@@ -1,0 +1,72 @@
+name: v6.2 ComStock scaled same-year benchmark
+on:
+  push:
+    paths:
+      - 'src/comstock_sameyear_scaled.py'
+      - '.github/workflows/comstock_sameyear_scaled.yml'
+  workflow_dispatch:
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-opendsm.txt xgboost==2.1.4 pyarrow==19.0.1
+      - run: pip check && python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-weather-provenance
+          path: data
+          github-token: ${{ github.token }}
+          run-id: 47694054132
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-inventory
+          path: data
+          github-token: ${{ github.token }}
+          run-id: 47607745045
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-alignment-audit
+          path: data
+          github-token: ${{ github.token }}
+          run-id: 47694949915
+      - run: python -m src.comstock_sameyear_scaled --full --shard ${{ matrix.shard }} --shards 8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sameyear-${{ matrix.shard }}
+          path: results/
+  aggregate:
+    needs: benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-opendsm.txt xgboost==2.1.4 pyarrow==19.0.1
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sameyear-*
+          path: shards
+      - run: python -m src.comstock_sameyear_aggregate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sameyear-full-results
+          path: results/
