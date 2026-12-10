@@ -1,0 +1,38 @@
+name: Cumulative risk and design effect audit
+on:
+  push:
+    paths:
+      - 'src/cumulative_risk_audit.py'
+      - '.github/workflows/cumulative_risk_audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt matplotlib==3.10.1
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: bdg2-cross-site-v63
+          path: data/bdg2
+          github-token: ${{ github.token }}
+          run-id: 48368301299
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-matched-results-v76
+          path: data/comstock
+          github-token: ${{ github.token }}
+          run-id: 48388454434
+      - run: python -m src.cumulative_risk_audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cumulative-risk-audit-v785
+          path: results/
