@@ -1,0 +1,62 @@
+name: Revision scientific figures
+on:
+  push:
+    paths:
+      - 'src/revision_science_figures.py'
+      - '.github/workflows/revision_science_figures.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  figures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt matplotlib==3.10.1
+      - run: python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: bdg2-date-block-v69
+          path: data/spatial
+          github-token: ${{ github.token }}
+          run-id: 48379614694
+      - uses: actions/download-artifact@v4
+        with:
+          name: frozen-paper-tables
+          path: data/frozen
+          github-token: ${{ github.token }}
+          run-id: 47870642028
+      - uses: actions/download-artifact@v4
+        with:
+          name: reviewer-statistical-tables
+          path: data/risk
+          github-token: ${{ github.token }}
+          run-id: 47904962740
+      - uses: actions/download-artifact@v4
+        with:
+          name: baseline-interval-v763
+          path: data/interval
+          github-token: ${{ github.token }}
+          run-id: 48393472171
+      - uses: actions/download-artifact@v4
+        with:
+          name: bdg2-rolling-forecast-v67
+          path: data/forecast
+          github-token: ${{ github.token }}
+          run-id: 48376224795
+      - uses: actions/download-artifact@v4
+        with:
+          name: comstock-matched-results-v76
+          path: data/calendar
+          github-token: ${{ github.token }}
+          run-id: 48388454434
+      - run: python -m src.revision_science_figures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-science-figures-v782
+          path: results/
