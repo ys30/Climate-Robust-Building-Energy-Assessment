@@ -67,15 +67,15 @@ def main():
     for ax,design in zip(axs,['within_site','mixed_random']):
         a=z[z.design.eq(design)].pivot(index='model',columns='method',values='delta_sd_error').reindex(index=ms,columns=methods)
         assert np.isfinite(a).all().all()
-        a.plot.bar(ax=ax,rot=0);ax.set_xticklabels(['M0','M1','M3','M4']);ax.set_xlabel('');ax.axhline(0,color='0.4')
-        ax.set_title(design.replace('_',' '));ax.legend(['Full','0.5 off-diagonal','0.25 off-diagonal'],fontsize=7)
+        a.plot.bar(ax=ax,rot=0,color=['#0072B2','#D55E00','#009E73']);handles=list(ax.containers);assert len(handles)==3;ax.set_xticklabels(['M0','M1','M3','M4']);ax.set_xlabel('');ax.axhline(0,color='0.4',label='_nolegend_')
+        ax.set_title(design.replace('_',' '));ax.legend(handles,['Full','0.5 off-diagonal','0.25 off-diagonal'],fontsize=7)
     axs[0].set_ylabel('Change in absolute log SD error vs diagonal')
     z.to_csv(o/'transfer_plot_data.csv',index=False);save(fig,o,'temporal_transfer')
     z=read('calendar/paired_portfolio_contrasts.csv').query("n==20 and weighting=='raw' and horizon==1 and test_year==2018")
     fig,axs=plt.subplots(1,2,figsize=(8,3.5),layout='constrained')
     for ax,metric,title in zip(axs,['vif','portfolio_sd'],['Change in VIF','Change in normalized daily SD']):
         a=z.pivot(index='model',columns='policy',values=metric).reindex(ms);assert np.isfinite(a).all().all()
-        a.plot.bar(ax=ax,rot=0);ax.set_xticklabels(['M0','M1','M3','M4']);ax.set_xlabel('');ax.set_ylabel(title);ax.axhline(0,color='0.4');ax.legend(['Literal','No-leap'],fontsize=8)
+        a=a.reindex(columns=['literal_clock','noleap_positional']);a.plot.bar(ax=ax,rot=0,color=['#0072B2','#D55E00']);handles=list(ax.containers);assert len(handles)==2;ax.set_xticklabels(['M0','M1','M3','M4']);ax.set_xlabel('');ax.set_ylabel(title);ax.axhline(0,color='0.4',label='_nolegend_');ax.legend(handles,['Literal','No-leap'],fontsize=8)
     z.to_csv(o/'calendar_plot_data.csv',index=False);save(fig,o,'matched_calendar_sensitivity')
     pd.DataFrame(manifest).to_csv(o/'figure_input_hashes.csv',index=False)
     print('Six scientific plots; 18 image files; six plot source tables and input hashes.')
